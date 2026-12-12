@@ -42,7 +42,8 @@ public static class Updater
         _app = appName;
         _repo = "athathin/" + appName;
         _dataFolder = dataFolder;
-        _enabled = enabled;
+        // (DECK_UPDATE_TEST=1 lets a test copy with its own data folder update too, to try updates out)
+        _enabled = enabled || Environment.GetEnvironmentVariable("DECK_UPDATE_TEST") == "1";
 
         if (args.FirstOrDefault(a => a.StartsWith(WaitArgument, StringComparison.Ordinal)) is { } wait &&
             int.TryParse(wait[WaitArgument.Length..], out var pid))
@@ -334,31 +335,40 @@ public static class Updater
     }
 
     /// <summary>
-    /// Call once the main window exists. After 15 s the new version counts as working (the old file goes) and its release
-    /// notes show (once, when on, and only with the window on screen). Then a look for a new version once a day: it is
-    /// installed while the window is closed (the app in the tray) and <paramref name="isBusy"/> says nothing is going on;
+    /// Call once the app is up. After 15 s the new version counts as working (the old file goes); its release notes show
+    /// once (when on) as soon as the app's window is on screen. Then a look for a new version once a day: it is installed
+    /// while no window is open (the app waits in the tray) and <paramref name="isBusy"/> says nothing is going on;
     /// <paramref name="quit"/> is the app's own way to exit (saves, removes the tray icon), called after the new one started.
     /// </summary>
-    public static void AfterStart(Window main, Func<bool>? isBusy = null, Action? quit = null)
+    public static void AfterStart(Window main, Func<bool>? isBusy = null, Action? quit = null) => AfterStart(() => main, isBusy, quit);
+
+    /// <summary>The same, for an app whose window is made only when it is first opened (null until then).</summary>
+    public static void AfterStart(Func<Window?> main, Func<bool>? isBusy = null, Action? quit = null)
     {
         _isBusy = isBusy;
         _quit = quit;
+        var healthy = false;
         var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(15) };
         timer.Tick += (_, _) =>
         {
+            if (!healthy)
+            {
+                healthy = true;
+                MarkHealthy();
+            }
+            if (!ShowReleaseNotes || !HasWhatsNew()) { timer.Stop(); return; }
+            if (main() is not { IsVisible: true } window) return;   // wait for the window to be opened
             timer.Stop();
-            MarkHealthy();
-            if (main.IsVisible && ShowReleaseNotes && TakeWhatsNew() is { } news)
-                ShowNotes(main, news.Version, news.Date, news.Notes, afterUpdate: true);
+            if (TakeWhatsNew() is { } news) ShowNotes(window, news.Version, news.Date, news.Notes, afterUpdate: true);
         };
         timer.Start();
 
         Daily.Tick += async (_, _) =>
         {
             if (!AutoUpdate || !CanUpdate) return;
-            if (main.IsVisible || _isBusy?.Invoke() == true) { Daily.Interval = TimeSpan.FromHours(1); return; }
+            if (main() is { IsVisible: true } || _isBusy?.Invoke() == true) { Daily.Interval = TimeSpan.FromHours(1); return; }
             Daily.Interval = TimeSpan.FromHours(24);
-            if ((await CheckAsync(TimeSpan.FromSeconds(30))).Update is { } update && !main.IsVisible && await InstallAsync(update, null))
+            if ((await CheckAsync(TimeSpan.FromSeconds(30))).Update is { } update && main() is not { IsVisible: true } && await InstallAsync(update, null))
             {
                 try
                 {
@@ -461,6 +471,12 @@ public static class Updater
         if (state.PendingVersion != CurrentVersionText) return;
         SaveState(new State { SkipVersion = state.SkipVersion, Notes = state.Notes, NotesDate = state.NotesDate, NotesFor = CurrentVersionText });
         CleanUp();
+    }
+
+    private static bool HasWhatsNew()
+    {
+        var state = LoadState();
+        return state.NotesFor == CurrentVersionText && !string.IsNullOrWhiteSpace(state.Notes);
     }
 
     private static (string Version, string Notes, DateTimeOffset? Date)? TakeWhatsNew()
