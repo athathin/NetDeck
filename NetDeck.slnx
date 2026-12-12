@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="NetDeck.Tests/NetDeck.Tests.csproj" />
+  <Project Path="NetDeck/NetDeck.csproj" />
+</Solution>
