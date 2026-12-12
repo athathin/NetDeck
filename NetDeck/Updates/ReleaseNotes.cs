@@ -1,7 +1,7 @@
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace Deck.Updates;
+namespace DeckUpdates;
 
 /// <summary>
 /// Turns a release's notes (a CHANGELOG.md section: headings such as "New:" or "Changed and fixed:" with "- " items under

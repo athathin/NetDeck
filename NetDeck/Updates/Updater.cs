@@ -9,7 +9,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Threading;
 
-namespace Deck.Updates;
+namespace DeckUpdates;
 
 /// <summary>
 /// Keeps a Deck app up to date from its GitHub releases, the same way in every app (the same file is in each of them):

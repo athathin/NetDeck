@@ -2,7 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 
-namespace Deck.Updates;
+namespace DeckUpdates;
 
 /// <summary>
 /// The "Updates" settings, the same in every Deck app: install automatically, check now, release notes and whether they
@@ -79,6 +79,34 @@ public static class UpdatesPanel
         show.Margin = new Thickness(0, 16, 0, 0);
         panel.Children.Add(show);
         return panel;
+    }
+
+    /// <summary>The same settings in a small window of their own, for an app without a settings page.</summary>
+    public static void ShowWindow(Window owner)
+    {
+        var p = Updater.AppPalette();
+        var window = new Window
+        {
+            Title = $"{Updater.AppName} updates", Width = 520, SizeToContent = SizeToContent.Height, ResizeMode = ResizeMode.NoResize,
+            WindowStyle = WindowStyle.None, AllowsTransparency = true, Background = Brushes.Transparent, ShowInTaskbar = false,
+            Owner = owner, WindowStartupLocation = WindowStartupLocation.CenterOwner
+        };
+        var close = Button("Close");
+        close.HorizontalAlignment = HorizontalAlignment.Right;
+        close.Margin = new Thickness(0, 22, 0, 0);
+        close.IsCancel = true;
+        close.Click += (_, _) => window.Close();
+        var body = new StackPanel();
+        body.Children.Add(new TextBlock { Text = "Updates", FontSize = 22, FontWeight = FontWeights.Bold, Foreground = p.Text, Margin = new Thickness(0, 0, 0, 14) });
+        body.Children.Add(Create(window));
+        body.Children.Add(close);
+        body.MouseLeftButtonDown += (_, e) => { if (e.ButtonState == System.Windows.Input.MouseButtonState.Pressed) window.DragMove(); };
+        window.Content = new Border
+        {
+            Background = p.Background, BorderBrush = p.Border, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(12),
+            Padding = new Thickness(26, 22, 26, 22), Child = body
+        };
+        window.ShowDialog();
     }
 
     private static CheckBox Switch(string label, bool on, Action<bool> changed)
