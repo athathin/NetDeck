@@ -155,7 +155,7 @@ internal sealed partial class MainWindow
         keyRow.Children.Add(keyBox);
         pc.Children.Add(keyRow);
         pc.Children.Add(keyNote);
-        page.Children.Add(Ui.Card("Updates", "New versions of NetDeck, from its GitHub page. Checking is the only time NetDeck goes online.", Deck.Updates.UpdatesPanel.Create(this)));
+        page.Children.Add(Ui.Card("Updates", "New versions of NetDeck, from its GitHub page. Checking is the only time NetDeck goes online.", DeckUpdates.UpdatesPanel.Create(this)));
         page.Children.Add(Ui.Card("This PC", $"NetDeck {App.VersionText}. Everything stays on this PC: {Paths.Data}. Device makers come from a list built into NetDeck ({Vendors.Count:N0} makers); it never goes online.", pc));
         return page;
     }

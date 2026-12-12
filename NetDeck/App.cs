@@ -5,7 +5,7 @@ using System.Reflection;
 using System.Windows;
 using System.Windows.Threading;
 using NetDeck.Services;
-using Deck.Updates;
+using DeckUpdates;
 using Microsoft.Win32;
 using Forms = System.Windows.Forms;
 
