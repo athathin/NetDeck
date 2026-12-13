@@ -1,17 +1,36 @@
 using System.Windows;
 using System.Windows.Controls;
 using NetDeck.Services;
+using K = DeckUpdates.SettingsKit;
 
 namespace NetDeck;
 
-/// <summary>The Settings page: scanning, alerts, history, networks, and this PC.</summary>
+/// <summary>Settings sections: General (this PC), Scanning, Alerts, Networks (history and the networks seen).</summary>
 internal sealed partial class MainWindow
 {
     private static readonly (int Minutes, string Label)[] ScanChoices = [(0, "Only when I press Scan"), (1, "Every minute"), (2, "Every 2 minutes"), (5, "Every 5 minutes"), (10, "Every 10 minutes"), (15, "Every 15 minutes"), (30, "Every 30 minutes")];
     private static readonly (int Seconds, string Label)[] PingChoices = [(30, "Every 30 seconds"), (60, "Every minute"), (120, "Every 2 minutes"), (300, "Every 5 minutes")];
     private static readonly int[] HistoryChoices = [7, 14, 30, 90, 365];
 
-    private StackPanel GeneralTab()
+    private StackPanel GeneralSection()
+    {
+        var s = Store.Current;
+        var keys = Hotkey.Choices.Select(c => c.Name).ToList();
+        var keyBox = new ComboBox { Width = 180, HorizontalAlignment = HorizontalAlignment.Left, ItemsSource = keys, SelectedIndex = Math.Max(0, keys.IndexOf(s.OpenKey)) };
+        Ui.AutomationName(keyBox, "Open NetDeck shortcut");
+        var keyNote = Ui.Muted("", 12, new Thickness(0, 6, 0, 0));
+        void ShowKeyNote(bool ok) { keyNote.Text = ok ? "" : "Another app already uses that combination: pick another."; keyNote.Foreground = Ui.R("Warn"); }
+        keyBox.SelectionChanged += (_, _) => { if (keyBox.SelectedItem is string k) ShowKeyNote(App.Current.SetOpenKey(k) || k == "Off"); };
+        return K.Stack(
+            K.Heading("Starting NetDeck", first: true),
+            K.Switch("Start NetDeck with Windows (in the tray)", null, App.StartsWithWindows, v => App.StartsWithWindows = v),
+            K.Switch("Pause watching", "No background scans or alerts until you turn it back on.", s.Paused, v => App.Current.SetPaused(v)),
+            K.Card("Open NetDeck from any app", "A key combination that brings the window up.", K.Stack(keyBox, keyNote)),
+            K.Heading("This PC"),
+            K.Card($"NetDeck {App.VersionText}", $"Everything stays on this PC: {Paths.Data}. Device makers come from a list built into NetDeck ({Vendors.Count:N0} makers); it never goes online."));
+    }
+
+    private StackPanel ScanningSection()
     {
         var page = new StackPanel();
         var s = Store.Current;
@@ -61,7 +80,15 @@ internal sealed partial class MainWindow
         scanning.Children.Add(rangeHead);
         scanning.Children.Add(rangeBox);
         scanning.Children.Add(rangeNote);
-        page.Children.Add(Ui.Card("Scanning", "A scan asks every address on the network (ARP and ping), then the name and services of each device found. It takes 5 to 20 seconds and stays inside your network.", scanning));
+        page.Children.Add(K.Card("Scanning", "A scan asks every address on the network (ARP and ping), then the name and services of each device found. It takes 5 to 20 seconds and stays inside your network.", scanning));
+
+        return page;
+    }
+
+    private StackPanel AlertsSection()
+    {
+        var page = new StackPanel();
+        var s = Store.Current;
 
         // alerts
         var alerts = new StackPanel();
@@ -80,7 +107,15 @@ internal sealed partial class MainWindow
         Ui.AutomationName(test, "Show a test alert");
         test.Click += (_, _) => AlertWindow.Test();
         alerts.Children.Add(test);
-        page.Children.Add(Ui.Card("Alerts", "Cards in the bottom right corner. The first scan of a network learns what's on it without alerts; after that, a device never seen before is new. Alerts for a device coming or going are switched on in its details.", alerts));
+        page.Children.Add(K.Card("Alerts", "Cards in the bottom right corner. The first scan of a network learns what's on it without alerts; after that, a device never seen before is new. Alerts for a device coming or going are switched on in its details.", alerts));
+
+        return page;
+    }
+
+    private StackPanel NetworksSection()
+    {
+        var page = new StackPanel();
+        var s = Store.Current;
 
         // history
         var keep = new ComboBox { Width = 300, HorizontalAlignment = HorizontalAlignment.Left, ItemsSource = HistoryChoices.Select(d => d == 365 ? "Keep a year" : $"Keep {d} days").ToList() };
@@ -93,7 +128,7 @@ internal sealed partial class MainWindow
         var history = new StackPanel();
         history.Children.Add(keep);
         history.Children.Add(folder);
-        page.Children.Add(Ui.Card("History", "Who was online when, for each device's uptime and ping charts. A few hundred KB a month.", history));
+        page.Children.Add(K.Card("History", "Who was online when, for each device's uptime and ping charts. A few hundred KB a month.", history));
 
         // networks
         var networks = new StackPanel();
@@ -105,10 +140,11 @@ internal sealed partial class MainWindow
             var rename = Ui.SmallButton("Rename", "Rename " + n.Name);
             rename.Click += (_, _) =>
             {
-                if (Dialog.Ask(this, "Rename network", "A name for this network.", n.Name, "Save") is not { } name) return;
+                if (Dialog.Ask(K.Open ?? this, "Rename network", "A name for this network.", n.Name, "Save") is not { } name) return;
                 Inventory.Change(() => { n.Name = name; n.Renamed = true; });
                 UpdateStatus();
                 Redraw();
+                K.Refresh();
             };
             buttons.Children.Add(rename);
             if (n != Inventory.Current)
@@ -116,13 +152,15 @@ internal sealed partial class MainWindow
                 var forget = Ui.SmallButton("Forget", "Forget " + n.Name);
                 forget.Click += (_, _) =>
                 {
-                    if (!Dialog.Confirm(this, "Forget " + n.Name + "?", $"Its {count} devices, their names and notes go.", "Forget")) return;
+                    if (!Dialog.Confirm(K.Open ?? this, "Forget " + n.Name + "?", $"Its {count} devices, their names and notes go.", "Forget")) return;
                     Inventory.Change(() =>
                     {
                         Inventory.Data.Devices.RemoveAll(d => d.Net == n.Id);
                         Inventory.Data.Networks.Remove(n);
                     });
                     Redraw();
+                    K.Refresh();
+                K.Refresh();
                 };
                 buttons.Children.Add(forget);
             }
@@ -135,28 +173,8 @@ internal sealed partial class MainWindow
             networks.Children.Add(row);
         }
         if (networks.Children.Count == 0) networks.Children.Add(Ui.Muted("None yet.", 13));
-        page.Children.Add(Ui.Card("Networks", "Each network keeps its own devices (home Wi-Fi, a phone's hotspot, ...). NetDeck tells them apart by their router.", networks));
+        page.Children.Add(K.Card("Networks", "Each network keeps its own devices (home Wi-Fi, a phone's hotspot, ...). NetDeck tells them apart by their router.", networks));
 
-        // this PC
-        var pc = new StackPanel();
-        pc.Children.Add(Ui.Switch("Start NetDeck with Windows (in the tray)", App.StartsWithWindows, v => App.StartsWithWindows = v));
-        var paused = Ui.Switch("Pause watching (no background scans or alerts)", s.Paused, v => App.Current.SetPaused(v));
-        paused.Margin = new Thickness(0, 10, 0, 0);
-        pc.Children.Add(paused);
-        // open from anywhere
-        var keyRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 14, 0, 0) };
-        keyRow.Children.Add(new TextBlock { Text = "Open NetDeck from any app with", FontSize = 13.5, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) });
-        var keys = Hotkey.Choices.Select(c => c.Name).ToList();
-        var keyBox = new ComboBox { Width = 150, ItemsSource = keys, SelectedIndex = Math.Max(0, keys.IndexOf(s.OpenKey)) };
-        Ui.AutomationName(keyBox, "Open NetDeck shortcut");
-        var keyNote = Ui.Muted("", 12, new Thickness(0, 6, 0, 0));
-        void ShowKeyNote(bool ok) { keyNote.Text = ok ? "" : "Another app already uses that combination: pick another."; keyNote.Foreground = Ui.R("Warn"); }
-        keyBox.SelectionChanged += (_, _) => { if (keyBox.SelectedItem is string k) ShowKeyNote(App.Current.SetOpenKey(k) || k == "Off"); };
-        keyRow.Children.Add(keyBox);
-        pc.Children.Add(keyRow);
-        pc.Children.Add(keyNote);
-        page.Children.Add(Ui.Card("Updates", "New versions of NetDeck, from its GitHub page. Checking is the only time NetDeck goes online.", DeckUpdates.UpdatesPanel.Create(this)));
-        page.Children.Add(Ui.Card("This PC", $"NetDeck {App.VersionText}. Everything stays on this PC: {Paths.Data}. Device makers come from a list built into NetDeck ({Vendors.Count:N0} makers); it never goes online.", pc));
         return page;
     }
 }

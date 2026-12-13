@@ -140,8 +140,6 @@ internal sealed class Settings
     public bool AlternateRows { get; set; } = true;
     /// <summary>Code page NetBIOS names are read in (0 = this PC's own, the OEM code page).</summary>
     public int NetBiosCodePage { get; set; }
-    /// <summary>The Settings tab shown last.</summary>
-    public string SettingsTab { get; set; } = "General";
 }
 
 internal static class Store

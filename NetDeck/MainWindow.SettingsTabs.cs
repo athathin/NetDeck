@@ -5,45 +5,24 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using Microsoft.Win32;
 using NetDeck.Services;
+using K = DeckUpdates.SettingsKit;
 
 namespace NetDeck;
 
-/// <summary>Settings in tabs: General, Performance (speed, accuracy), Resources (what each scan checks), Misc (programs, look, stored data).</summary>
+/// <summary>The settings sections of their own: Performance (speed, accuracy), Resources (what each scan checks), Appearance (tables)
+/// and Advanced (programs, NetBIOS names, stored data).</summary>
 internal sealed partial class MainWindow
 {
-    private static readonly string[] SettingsTabs = ["General", "Performance", "Resources", "Misc"];
-
-    private UIElement SettingsPage()
-    {
-        var tab = Array.IndexOf(SettingsTabs, Store.Current.SettingsTab) >= 0 ? Store.Current.SettingsTab : "General";
-        var tabs = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 16) };
-        foreach (var t in SettingsTabs)
-        {
-            var current = t == tab;
-            var b = new Button
-            {
-                Content = new TextBlock { Text = t, FontSize = 13.5, FontWeight = current ? FontWeights.SemiBold : FontWeights.Normal },
-                Padding = new Thickness(16, 7, 16, 7),
-                Margin = new Thickness(0, 0, 6, 0),
-                Background = current ? Ui.R("Card") : Brushes.Transparent,
-                BorderBrush = current ? Ui.R("Accent") : Brushes.Transparent
-            };
-            Ui.AutomationName(b, t + " settings");
-            b.Click += (_, _) => { Store.Update(x => x.SettingsTab = t); Redraw(); };
-            tabs.Children.Add(b);
-        }
-        var body = tab switch
-        {
-            "Performance" => PerformanceTab(),
-            "Resources" => ResourcesTab(),
-            "Misc" => MiscTab(),
-            _ => GeneralTab()
-        };
-        var page = new StackPanel { MaxWidth = 760, HorizontalAlignment = HorizontalAlignment.Left };
-        page.Children.Add(tabs);
-        page.Children.Add(body);
-        return Page("Settings", page);
-    }
+    /// <summary>The settings window (the same in every Deck app).</summary>
+    public void ShowSettings() => K.Show(this, null,
+        new DeckUpdates.SettingsSection("General", "\uE713", GeneralSection),
+        new DeckUpdates.SettingsSection("Scanning", "\uE721", ScanningSection),
+        new DeckUpdates.SettingsSection("Alerts", "\uEA8F", AlertsSection),
+        new DeckUpdates.SettingsSection("Networks", "\uE968", NetworksSection),
+        new DeckUpdates.SettingsSection("Performance", "\uE9D9", PerformanceTab),
+        new DeckUpdates.SettingsSection("Resources", "\uE9F5", ResourcesTab),
+        new DeckUpdates.SettingsSection("Appearance", "\uE790", LookSection),
+        new DeckUpdates.SettingsSection("Advanced", "\uE90F", MiscTab));
 
     // ---------- Performance ----------
 
@@ -80,7 +59,7 @@ internal sealed partial class MainWindow
         speed.Children.Add(paceText);
         speed.Children.Add(accurate);
         speed.Children.Add(Ui.Muted("High accuracy waits longer for every answer and asks the silent addresses again, so sleeping phones and slow Wi-Fi devices are found more often. A scan then takes about twice as long.", 12, new Thickness(0, 8, 0, 0)));
-        page.Children.Add(Ui.Card("Scanning speed", "How hard a scan works. Faster asks more addresses at once and waits less for each; on a busy or weak Wi-Fi, slower finds more.", speed));
+        page.Children.Add(K.Card("Scanning speed", "How hard a scan works. Faster asks more addresses at once and waits less for each; on a busy or weak Wi-Fi, slower finds more.", speed));
         return page;
     }
 
@@ -106,7 +85,7 @@ internal sealed partial class MainWindow
         Check("SSH (port 22)", s.CheckSsh, (x, v) => x.CheckSsh = v);
         Check("Telnet (port 23)", s.CheckTelnet, (x, v) => x.CheckTelnet = v);
         Check("Screen sharing (VNC: port 5900)", s.CheckVnc, (x, v) => x.CheckVnc = v);
-        page.Children.Add(Ui.Card("Scan resources", "What each scan checks on every device found (new devices at once, the others once an hour or when you press Scan now). Fewer checks = quicker scans.", services));
+        page.Children.Add(K.Card("Scan resources", "What each scan checks on every device found (new devices at once, the others once an hour or when you press Scan now). Fewer checks = quicker scans.", services));
 
         var info = new StackPanel();
         var user = Ui.Switch("Active user name", s.CheckUser, v => Store.Update(x => x.CheckUser = v));
@@ -120,7 +99,7 @@ internal sealed partial class MainWindow
         upnp.Margin = new Thickness(0, 14, 0, 0);
         info.Children.Add(upnp);
         info.Children.Add(Ui.Muted("Asks devices on this network to describe themselves (TVs, speakers, printers, routers, NAS boxes): a name like \"Living Room TV\", and the maker and model.", 12, new Thickness(0, 4, 0, 0)));
-        page.Children.Add(Ui.Card("Device details", "Asked together with each device's name.", info));
+        page.Children.Add(K.Card("Device details", "Asked together with each device's name.", info));
 
         var extra = new TextBox { Width = 420, Text = s.ExtraPorts };
         var extraBox = Ui.HintBox(extra, "e.g. 8123, 32400, 4899");
@@ -139,11 +118,23 @@ internal sealed partial class MainWindow
         var more = new StackPanel();
         more.Children.Add(extraBox);
         more.Children.Add(extraNote);
-        page.Children.Add(Ui.Card("More ports", "Other services you want to see on every device (Home Assistant 8123, Plex 32400, a remote-control program's port...). They're listed in each device's details.", more));
+        page.Children.Add(K.Card("More ports", "Other services you want to see on every device (Home Assistant 8123, Plex 32400, a remote-control program's port...). They're listed in each device's details.", more));
         return page;
     }
 
-    // ---------- Misc ----------
+    // ---------- Appearance (after the theme) ----------
+
+    private StackPanel LookSection()
+    {
+        var s = Store.Current;
+        var page = new StackPanel();
+        page.Children.Add(K.Heading("Tables"));
+        page.Children.Add(K.Switch("Alternate background color in tables", "Every other row of the device list a shade lighter, easier to follow across.", s.AlternateRows, v => Store.Update(x => x.AlternateRows = v)));
+
+        return page;
+    }
+
+    // ---------- Advanced ----------
 
     private static readonly (int CodePage, string Name)[] Charsets =
     [
@@ -183,7 +174,7 @@ internal sealed partial class MainWindow
             browse.Click += (_, _) =>
             {
                 var pick = new OpenFileDialog { Title = label + " program", Filter = "Programs (*.exe)|*.exe" };
-                if (pick.ShowDialog(this) == true) box.Text = pick.FileName;
+                if (pick.ShowDialog(K.Open ?? this) == true) box.Text = pick.FileName;
             };
             Grid.SetRow(browse, row);
             Grid.SetColumn(browse, 2);
@@ -193,12 +184,7 @@ internal sealed partial class MainWindow
         Program("FTP client", s.FtpProgram, "File Explorer", (x, v) => x.FtpProgram = v);
         Program("SSH", s.SshProgram, "Windows' ssh, in a console", (x, v) => x.SshProgram = v);
         Program("Telnet", s.TelnetProgram, "Windows' telnet, in a console", (x, v) => x.TelnetProgram = v);
-        page.Children.Add(Ui.Card("Programs", "What opens a device's services when you click them. Leave a box empty for Windows' own. The program gets the device's address (the web address for HTTP, ftp://… for FTP), e.g. PuTTY for SSH and Telnet.", programs));
-
-        // look
-        var look = new StackPanel();
-        look.Children.Add(Ui.Switch("Alternate background color in tables", s.AlternateRows, v => Store.Update(x => x.AlternateRows = v)));
-        page.Children.Add(Ui.Card("Look", "Every other row of the device list a shade lighter, easier to follow across.", look));
+        page.Children.Add(K.Card("Programs", "What opens a device's services when you click them. Leave a box empty for Windows' own. The program gets the device's address (the web address for HTTP, ftp://… for FTP), e.g. PuTTY for SSH and Telnet.", programs));
 
         // NetBIOS charset
         var charset = new ComboBox { Width = 320, HorizontalAlignment = HorizontalAlignment.Left, ItemsSource = Charsets.Select(c => c.Name).ToList() };
@@ -208,7 +194,7 @@ internal sealed partial class MainWindow
         var nb = new StackPanel();
         nb.Children.Add(charset);
         nb.Children.Add(Ui.Muted($"This PC's own is code page {System.Globalization.CultureInfo.CurrentCulture.TextInfo.OEMCodePage}. Press Scan now after changing it.", 12, new Thickness(0, 6, 0, 0)));
-        page.Children.Add(Ui.Card("NetBIOS names charset", "How names of Windows PCs with letters outside A–Z (Greek, accents) are read. Pick the language the other PCs' Windows is in if their names show wrong.", nb));
+        page.Children.Add(K.Card("NetBIOS names charset", "How names of Windows PCs with letters outside A–Z (Greek, accents) are read. Pick the language the other PCs' Windows is in if their names show wrong.", nb));
 
         // stored data
         var data = new StackPanel();
@@ -216,7 +202,7 @@ internal sealed partial class MainWindow
         Ui.AutomationName(clear, "Delete saved names, kinds and notes");
         clear.Click += (_, _) =>
         {
-            if (!Dialog.Confirm(this, "Delete names, kinds and notes?", "Every device on every network loses the name, kind, icon, tags and notes you gave it, its star and who it belongs to (the people stay). The devices themselves and their history stay.", "Delete")) return;
+            if (!Dialog.Confirm(K.Open ?? this, "Delete names, kinds and notes?", "Every device on every network loses the name, kind, icon, tags and notes you gave it, its star and who it belongs to (the people stay). The devices themselves and their history stay.", "Delete")) return;
             Inventory.Change(() =>
             {
                 foreach (var d in Inventory.Data.Devices)
@@ -235,7 +221,7 @@ internal sealed partial class MainWindow
         Ui.AutomationName(forget, "Delete all devices and history");
         forget.Click += (_, _) =>
         {
-            if (!Dialog.Confirm(this, "Delete everything NetDeck has stored?", "All networks, devices (with their names, MACs and notes) and the whole history go. The next scan starts fresh, taking what's on the network then as known.", "Delete all")) return;
+            if (!Dialog.Confirm(K.Open ?? this, "Delete everything NetDeck has stored?", "All networks, devices (with their names, MACs and notes) and the whole history go. The next scan starts fresh, taking what's on the network then as known.", "Delete all")) return;
             _selected = null;
             Inventory.Change(() =>
             {
@@ -254,7 +240,7 @@ internal sealed partial class MainWindow
         };
         data.Children.Add(clear);
         data.Children.Add(forget);
-        page.Children.Add(Ui.Card("Stored data", "What NetDeck keeps about devices, on this PC only.", data));
+        page.Children.Add(K.Card("Stored data", "What NetDeck keeps about devices, on this PC only.", data));
 
         return page;
     }

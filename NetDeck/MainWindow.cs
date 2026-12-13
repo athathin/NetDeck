@@ -104,6 +104,12 @@ internal sealed partial class MainWindow : Window
     /// <summary>Goes to a page (and opens a device on it).</summary>
     public void Go(string page, string? device = null)
     {
+        if (page == "Settings")
+        {
+            // (the settings are a window of their own, the same in every Deck app)
+            ShowSettings();
+            return;
+        }
         _page = page;
         if (device is not null) _selected = device;
         Redraw();
@@ -126,7 +132,6 @@ internal sealed partial class MainWindow : Window
                 "People" => PeoplePage(),
                 "Health" => HealthPage(),
                 "Week" => WeekPage(),
-                "Settings" => SettingsPage(),
                 _ => DevicesPage()
             };
         }

@@ -48,7 +48,7 @@ NetDeck shows everything on your network (names, makers, kinds, whether they are
 
 ## Updates
 
-NetDeck keeps itself up to date from this page's releases (**Settings › Updates**, on by default): when it starts, and once a day while it waits in the tray, it installs the latest release. A new version that fails to start is swapped back for the one before. After an update the **release notes** show what changed, once (*Don't show again* turns that off; Settings shows them any time). [Report a bug, request a feature, or share a thought](https://github.com/athathin/NetDeck/issues/new/choose).
+NetDeck keeps itself up to date from this page's releases (**Settings › System**, on by default): when it starts, and once a day while it waits in the tray, it installs the latest release. A new version that fails to start is swapped back for the one before. After an update the **release notes** show what changed, once (*Don't show again* turns that off; Settings shows them any time). [Report a bug, request a feature, or share a thought](https://github.com/athathin/NetDeck/issues/new/choose).
 
 ## Build from source
 
