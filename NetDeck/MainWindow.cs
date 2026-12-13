@@ -9,8 +9,8 @@ using NetDeck.Services;
 namespace NetDeck;
 
 /// <summary>
-/// NetDeck's window: the menu bar (File, View, Settings) and toolbar on top, the pages on the left (Devices, Favorites,
-/// New, Tools) with the network's state under them, the page on the right. The device pages are drawn again whenever the device list changes; Tools and
+/// NetDeck's window: the menu bar (File, View) and toolbar on top, the pages on the left (Devices, Favorites,
+/// New, Tools) with the network's state and Settings under them, the page on the right. The device pages are drawn again whenever the device list changes; Tools and
 /// Settings only when opened (they hold text being typed).
 /// </summary>
 internal sealed partial class MainWindow : Window
@@ -170,6 +170,10 @@ internal sealed partial class MainWindow : Window
         status.Children.Add(_scanBar);
         bottom.Children.Add(status);
         bottom.Children.Add(Ui.Muted("NetDeck " + App.VersionText + "  ·  nothing leaves your home", 11.5, new Thickness(12, 8, 0, 0)));
+        // Settings at the bottom left, as in the other Deck apps
+        var settings = NavButton("\uE713", "Settings", () => Go("Settings"), false);
+        settings.Margin = new Thickness(0, 8, 0, 0);
+        bottom.Children.Add(settings);
         var bottomBorder = new Border { BorderBrush = Ui.R("Line"), BorderThickness = new Thickness(0, 1, 0, 0), Child = bottom };
         DockPanel.SetDock(bottomBorder, Dock.Bottom);
         dock.Children.Add(bottomBorder);
@@ -193,7 +197,6 @@ internal sealed partial class MainWindow : Window
         _nav.Children.Add(NavButton("", "Health", () => Go("Health"), _page == "Health"));
         _nav.Children.Add(NavButton("", "Week", () => Go("Week"), _page == "Week"));
         _nav.Children.Add(NavButton("", "Tools", () => Go("Tools"), _page == "Tools"));
-        if (_menuButtons.TryGetValue("Settings", out var settings)) settings.Background = _page == "Settings" ? Ui.R("Card") : Brushes.Transparent;
     }
 
     /// <summary>The network's name, what the last scan found, the progress of the one running, and the Scan button.</summary>

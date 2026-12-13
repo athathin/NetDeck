@@ -17,13 +17,8 @@ internal sealed partial class MainWindow
         var bar = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(8, 3, 8, 3) };
         bar.Children.Add(MenuButton("_File", "File", FileMenu));
         bar.Children.Add(MenuButton("_View", "View", ViewMenu));
-        var settings = MenuButton("_Settings", "Settings", null);
-        settings.Click += (_, _) => Go("Settings");
-        bar.Children.Add(settings);
         return new Border { Child = bar, Background = Ui.R("Panel"), BorderBrush = Ui.R("Line"), BorderThickness = new Thickness(0, 0, 0, 1) };
     }
-
-    private readonly Dictionary<string, Button> _menuButtons = [];
 
     private Button MenuButton(string label, string name, Func<ContextMenu>? build)
     {
@@ -36,7 +31,6 @@ internal sealed partial class MainWindow
         };
         Ui.AutomationName(b, name);
         if (build is not null) b.Click += (_, _) => OpenMenu(b, build);
-        _menuButtons[name] = b;
         return b;
     }
 

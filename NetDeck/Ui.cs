@@ -22,13 +22,26 @@ internal static class Ui
     private static readonly Dictionary<string, SolidColorBrush> Brushes = [];
 
     /// <summary>A frozen brush for "#RRGGBB" (kept: the pages ask for the same few colors over and over).</summary>
+    /// <summary>A frozen brush of a dark-look color ("#RRGGBB"), in the look on screen (NetDeck's own tints have light ones here).</summary>
     public static SolidColorBrush Hex(string hex)
     {
         if (Brushes.TryGetValue(hex, out var b)) return b;
-        b = new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex));
+        var color = (Color)ColorConverter.ConvertFromString(hex);
+        if (DeckUpdates.Theme.IsLight && LightTints.TryGetValue(hex.ToUpperInvariant(), out var light)) color = (Color)ColorConverter.ConvertFromString(light);
+        else color = DeckUpdates.Theme.Map(color);
+        b = new SolidColorBrush(color);
         b.Freeze();
         return Brushes[hex] = b;
     }
+
+    // dark tints only NetDeck uses, and their light ones (the shared kit maps the common colors)
+    private static readonly Dictionary<string, string> LightTints = new()
+    {
+        ["#2C2F3D"] = "#E4E7EE",   // every other device row
+        ["#2A2346"] = "#E6E0FF",   // an online device's icon tile
+        ["#1E3A2C"] = "#D9F2E4",   // someone at home: their avatar
+        ["#2E5A43"] = "#8ED1AC",   // and their card's edge
+    };
 
 
     /// <summary>The rounded panel-colored box of cards and dialogs.</summary>

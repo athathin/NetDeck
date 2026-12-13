@@ -3,6 +3,15 @@
 What changed in each version of NetDeck. The newest version is always on the
 [releases page](https://github.com/athathin/NetDeck/releases/latest), and NetDeck installs it by itself (Settings › System).
 
+## 0.2.1 (13 Dec 2026)
+
+Fixed:
+- The light theme: every other device row, the online devices' icon tiles and the "at home" colors on People stayed
+  dark.
+
+Changed:
+- Settings is back at the bottom left, under the network's state (it was in the menu bar).
+
 ## 0.2.0 (13 Dec 2026)
 
 New:
