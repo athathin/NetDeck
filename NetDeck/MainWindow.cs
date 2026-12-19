@@ -62,6 +62,8 @@ internal sealed partial class MainWindow : Window
             else if (_page == "People" && !Busy) Redraw();
         };
         Health.Measured += () => { if (_page == "Health" && !Busy) Redraw(); };
+        // a theme switch: the page is drawn again, so NetDeck's own tints (alternate rows, online tiles, people at home) follow
+        DeckUpdates.Theme.Changed += Redraw;
         Watch.StateChanged += UpdateStatus;
         Watch.StateChanged += UpdateToolbar;
         Keys();

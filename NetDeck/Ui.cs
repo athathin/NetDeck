@@ -20,11 +20,13 @@ internal static class Ui
     public static void AutomationName(DependencyObject element, string name) => System.Windows.Automation.AutomationProperties.SetName(element, name);
 
     private static readonly Dictionary<string, SolidColorBrush> Brushes = [];
+    private static bool _hexLight;
 
-    /// <summary>A frozen brush for "#RRGGBB" (kept: the pages ask for the same few colors over and over).</summary>
     /// <summary>A frozen brush of a dark-look color ("#RRGGBB"), in the look on screen (NetDeck's own tints have light ones here).</summary>
     public static SolidColorBrush Hex(string hex)
     {
+        // a theme switch makes the kept brushes the other look's
+        if (_hexLight != DeckUpdates.Theme.IsLight) { Brushes.Clear(); _hexLight = DeckUpdates.Theme.IsLight; }
         if (Brushes.TryGetValue(hex, out var b)) return b;
         var color = (Color)ColorConverter.ConvertFromString(hex);
         if (DeckUpdates.Theme.IsLight && LightTints.TryGetValue(hex.ToUpperInvariant(), out var light)) color = (Color)ColorConverter.ConvertFromString(light);
