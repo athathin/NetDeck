@@ -3,6 +3,12 @@
 What changed in each version of NetDeck. The newest version is always on the
 [releases page](https://github.com/athathin/NetDeck/releases/latest), and NetDeck installs it by itself (Settings › System).
 
+## 0.2.4 (22 Dec 2026)
+
+Fixed:
+- An update whose download stalls no longer keeps NetDeck from opening: after 30 seconds without any data it gives up, NetDeck starts
+  as it is, and the update is tried again later.
+
 ## 0.2.3 (19 Dec 2026)
 
 Fixed:
