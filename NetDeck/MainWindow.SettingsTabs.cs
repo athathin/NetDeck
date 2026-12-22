@@ -1,8 +1,6 @@
-using System.IO;
 using System.Text;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Media;
 using Microsoft.Win32;
 using NetDeck.Services;
 using K = DeckUpdates.SettingsKit;
