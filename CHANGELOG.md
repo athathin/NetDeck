@@ -3,6 +3,11 @@
 What changed in each version of NetDeck. The newest version is always on the
 [releases page](https://github.com/athathin/NetDeck/releases/latest), and NetDeck installs it by itself (Settings › System).
 
+## 0.2.7 (27 Dec 2026)
+
+Fixed:
+- A settings or data file that another program holds open for a moment no longer makes NetDeck start empty, and a damaged one is kept as a copy.
+
 ## 0.2.6 (24 Dec 2026)
 
 Security:

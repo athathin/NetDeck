@@ -137,13 +137,11 @@ internal static class Inventory
         try
         {
             if (File.Exists(Paths.Devices))
-                Data = JsonSerializer.Deserialize<NetData>(File.ReadAllText(Paths.Devices)) ?? new NetData();
+                Data = DeckUpdates.SafeFile.Load(Paths.Devices, f => JsonSerializer.Deserialize<NetData>(File.ReadAllText(f))) ?? new NetData();
         }
         catch (Exception e)
         {
             Log.Write(e, "Devices");
-            // a broken file is put aside, never overwritten
-            try { File.Copy(Paths.Devices, Paths.Devices + ".broken-" + DateTime.Now.ToString("yyyyMMdd-HHmmss"), true); } catch { }
             Data = new NetData();
         }
         // the network seen last, until a scan says where this PC is now
